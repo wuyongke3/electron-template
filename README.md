@@ -1,59 +1,75 @@
-# electron-vite-vue
+# easygo
 
-🥳 Really simple `Electron` + `Vue` + `Vite` boilerplate.
+easygo 是一个基于 Electron、Vue 和 Vite 的现代桌面应用脚手架，内置 Windows、macOS、Linux 多平台打包配置。
 
-[![GitHub Build](https://github.com/electron-vite/electron-vite-vue/actions/workflows/build.yml/badge.svg)](https://github.com/electron-vite/electron-vite-vue/actions/workflows/build.yml)
-[![GitHub Discord](https://img.shields.io/badge/chat-discord-blue?logo=discord)](https://discord.gg/sRqjYpEAUK)
-
-## Features
-
-📦 Out of the box
-🎯 Based on the official [template-vue-ts](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-vue-ts), less invasive
-🌱 Extensible, really simple directory structure
-💪 Support using Node.js API in Electron-Renderer
-🔩 Support C/C++ native addons
-🖥 It's easy to implement multiple windows
-
-## Quick Setup
+## 环境
 
 ```sh
-# clone the project
-git clone https://github.com/electron-vite/electron-vite-vue.git
-
-# enter the project directory
-cd electron-vite-vue
-
-# install dependency
 npm install
+```
 
-# develop
+## 开发
+
+```sh
 npm run dev
 ```
 
-## Debug
+## 构建
 
-![electron-vite-react-debug.gif](https://github.com/electron-vite/electron-vite-react/blob/main/electron-vite-react-debug.gif?raw=true)
+| 命令 | 产物 |
+| --- | --- |
+| `npm run build` | 当前系统平台的可执行文件、安装包和归档包 |
+| `npm run build:win` | Windows `nsis` 安装器、`portable` 可执行文件、`zip`、`tar.gz` |
+| `npm run build:win:all` | Windows `x64`、`ia32`、`arm64` 全架构产物 |
+| `npm run build:mac` | macOS `dmg`、`zip`、`tar.gz` |
+| `npm run build:mac:all` | macOS `x64`、`arm64` 全架构产物 |
+| `npm run build:linux` | Linux `AppImage`、Ubuntu/Debian `deb`、CentOS/RHEL `rpm`、`zip`、`tar.gz` |
+| `npm run build:linux:all` | Linux `x64`、`arm64` 全架构产物 |
 
-## Directory
+构建产物输出到 `release/${version}`。
 
-```diff
-+ ├─┬ electron
-+ │ ├─┬ main
-+ │ │ └── index.ts    entry of Electron-Main
-+ │ └─┬ preload
-+ │   └── index.ts    entry of Preload-Scripts
-  ├─┬ src
-  │ └── main.ts       entry of Electron-Renderer
-  ├── index.html
-  ├── package.json
-  └── vite.config.ts
+## 本地 Electron 优先
+
+`scripts/build.mjs` 会在打包前检查 `node_modules/electron/dist`：
+
+| 条件 | 行为 |
+| --- | --- |
+| 本地 Electron 存在，且只构建当前系统平台和当前 CPU 架构 | 使用本地 Electron 发行目录，减少重复下载 |
+| 本地 Electron 不存在 | 使用 electron-builder 默认下载逻辑 |
+| 构建目标包含其他平台或其他 CPU 架构 | 使用 electron-builder 默认逻辑，避免误用不兼容的本地 Electron |
+
+## 图标
+
+把应用图标放到 `public/logo.png`，再执行任意构建命令即可。构建脚本会自动生成 `build/icons/icon.ico`、`build/icons/icon.icns` 和 `build/icons/1024x1024.png`。
+
+建议使用 1024 x 1024 或更大的正方形 PNG，透明背景可正常保留。
+
+## 签名和证书
+
+证书不要提交到仓库。构建脚本支持以下环境变量；未配置证书时，会禁用自动证书发现并生成未签名包。
+
+| 平台 | 环境变量 | 用途 |
+| --- | --- | --- |
+| Windows | `EASYGO_WIN_CSC_LINK` 或 `WIN_CSC_LINK` | `.pfx` / `.p12` 文件路径、URL 或 base64 |
+| Windows | `EASYGO_WIN_CSC_KEY_PASSWORD` 或 `WIN_CSC_KEY_PASSWORD` | Windows 证书密码 |
+| macOS | `EASYGO_CSC_LINK` 或 `CSC_LINK` | macOS Developer ID 证书 |
+| macOS | `EASYGO_CSC_KEY_PASSWORD` 或 `CSC_KEY_PASSWORD` | macOS 证书密码 |
+| macOS 公证 | `EASYGO_APPLE_ID` 或 `APPLE_ID` | Apple ID |
+| macOS 公证 | `EASYGO_APPLE_APP_SPECIFIC_PASSWORD` 或 `APPLE_APP_SPECIFIC_PASSWORD` | App 专用密码 |
+| macOS 公证 | `EASYGO_APPLE_TEAM_ID` 或 `APPLE_TEAM_ID` | Apple Team ID |
+
+## 项目结构
+
+```text
+electron/main/index.ts      Electron 主进程入口
+electron/preload/index.ts   预加载脚本入口
+src/main.ts                 Vue 渲染进程入口
+vite.config.ts              Vite 与 Electron 构建配置
+electron-builder.json       多平台打包配置
+scripts/build.mjs           打包入口脚本
+scripts/prepare-build-assets.mjs 图标同步脚本
 ```
 
-## Security Note
+## 版权
 
-The `renderer: {}` preset in `vite.config.ts` is only a Vite adapter that polyfills Electron, Node.js APIs and native modules for the renderer process. It is not the same as enabling Node integration. If you want direct Node.js access in the renderer, enable `nodeIntegration` in the `BrowserWindow` webPreferences in the main process and review the security impact carefully.
-
-## FAQ
-
-- [C/C++ addons, Node.js modules - Pre-Bundling](https://github.com/electron-vite/vite-plugin-electron-renderer#dependency-pre-bundling)
-- [dependencies vs devDependencies](https://github.com/electron-vite/vite-plugin-electron-renderer#dependencies-vs-devdependencies)
+Copyright (c) 2026 easygo

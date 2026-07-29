@@ -12,6 +12,8 @@ dist
 dist-ssr
 dist-electron
 release
+build/icon.*
+build/icons
 *.local
 
 # Editor directories and files
