@@ -1,75 +1,88 @@
-# easygo
+# Formix Local
 
-easygo 是一个基于 Electron、Vue 和 Vite 的现代桌面应用脚手架，内置 Windows、macOS、Linux 多平台打包配置。
+Formix Local 是一个 **完全本地运行** 的低代码平台原型，基于 Electron、Vue 3 与 SQLite 构建。无需部署服务器，应用设计、页面组件和操作记录都保存在当前用户的本机数据库中。
 
-## 环境
+## 已实现功能
 
-```sh
+| 模块 | 功能 |
+| --- | --- |
+| 应用工作台 | 应用卡片、运行状态、快捷复制、新建模板、最近活动 |
+| 页面设计器 | 组件拖放、画布定位、属性编辑、撤销/重做、预览、保存、发布 |
+| 组件库 | 标题、文本、按钮、输入框、下拉框、指标卡、表格、图片、分割线 |
+| 数据模型 | SQLite 状态与路径展示、数据表与字段结构原型 |
+| 自动化流程 | 触发器、条件判断、执行动作的可视化流程原型 |
+| 运行日志 | 本地设计与发布记录 |
+| 本地存储 | Electron 主进程使用 Node 内置 `node:sqlite`，通过安全 IPC 提供数据接口 |
+
+## 技术栈
+
+| 层级 | 技术 |
+| --- | --- |
+| 桌面容器 | Electron 42 |
+| 前端 | Vue 3 + TypeScript + Vite |
+| 数据库 | SQLite（`node:sqlite` / `DatabaseSync`） |
+| 通信 | Electron contextBridge + ipcMain |
+| 打包 | electron-builder |
+
+## 本地运行
+
+```powershell
 npm install
-```
-
-## 开发
-
-```sh
 npm run dev
 ```
 
-## 构建
+如果 Electron 二进制尚未下载，可先执行：
 
-| 命令 | 产物 |
+```powershell
+npx install-electron
+```
+
+## 构建前端与主进程
+
+```powershell
+npm run build:vite
+```
+
+## 打包 Windows 应用
+
+```powershell
+npm run build:win
+```
+
+## SQLite 文件位置
+
+应用首次启动后会自动创建数据库：
+
+```text
+Electron userData/Formix/formix-local.sqlite
+```
+
+实际绝对路径会显示在“数据模型”页面。数据库启用了 WAL 模式，当前包含：
+
+| 数据表 | 用途 |
 | --- | --- |
-| `npm run build` | 当前系统平台的可执行文件、安装包和归档包 |
-| `npm run build:win` | Windows `nsis` 安装器、`portable` 可执行文件、`zip`、`tar.gz` |
-| `npm run build:win:all` | Windows `x64`、`ia32`、`arm64` 全架构产物 |
-| `npm run build:mac` | macOS `dmg`、`zip`、`tar.gz` |
-| `npm run build:mac:all` | macOS `x64`、`arm64` 全架构产物 |
-| `npm run build:linux` | Linux `AppImage`、Ubuntu/Debian `deb`、CentOS/RHEL `rpm`、`zip`、`tar.gz` |
-| `npm run build:linux:all` | Linux `x64`、`arm64` 全架构产物 |
-
-构建产物输出到 `release/${version}`。
-
-## 本地 Electron 优先
-
-`scripts/build.mjs` 会在打包前检查 `node_modules/electron/dist`：
-
-| 条件 | 行为 |
-| --- | --- |
-| 本地 Electron 存在，且只构建当前系统平台和当前 CPU 架构 | 使用本地 Electron 发行目录，减少重复下载 |
-| 本地 Electron 不存在 | 使用 electron-builder 默认下载逻辑 |
-| 构建目标包含其他平台或其他 CPU 架构 | 使用 electron-builder 默认逻辑，避免误用不兼容的本地 Electron |
-
-## 图标
-
-把应用图标放到 `public/logo.png`，再执行任意构建命令即可。构建脚本会自动生成 `build/icons/icon.ico`、`build/icons/icon.icns` 和 `build/icons/1024x1024.png`。
-
-建议使用 1024 x 1024 或更大的正方形 PNG，透明背景可正常保留。
-
-## 签名和证书
-
-证书不要提交到仓库。构建脚本支持以下环境变量；未配置证书时，会禁用自动证书发现并生成未签名包。
-
-| 平台 | 环境变量 | 用途 |
-| --- | --- | --- |
-| Windows | `EASYGO_WIN_CSC_LINK` 或 `WIN_CSC_LINK` | `.pfx` / `.p12` 文件路径、URL 或 base64 |
-| Windows | `EASYGO_WIN_CSC_KEY_PASSWORD` 或 `WIN_CSC_KEY_PASSWORD` | Windows 证书密码 |
-| macOS | `EASYGO_CSC_LINK` 或 `CSC_LINK` | macOS Developer ID 证书 |
-| macOS | `EASYGO_CSC_KEY_PASSWORD` 或 `CSC_KEY_PASSWORD` | macOS 证书密码 |
-| macOS 公证 | `EASYGO_APPLE_ID` 或 `APPLE_ID` | Apple ID |
-| macOS 公证 | `EASYGO_APPLE_APP_SPECIFIC_PASSWORD` 或 `APPLE_APP_SPECIFIC_PASSWORD` | App 专用密码 |
-| macOS 公证 | `EASYGO_APPLE_TEAM_ID` 或 `APPLE_TEAM_ID` | Apple Team ID |
+| `projects` | 保存应用元数据、状态与页面布局 JSON |
+| `activities` | 保存创建、设计、复制、发布和删除记录 |
 
 ## 项目结构
 
 ```text
-electron/main/index.ts      Electron 主进程入口
-electron/preload/index.ts   预加载脚本入口
-src/main.ts                 Vue 渲染进程入口
-vite.config.ts              Vite 与 Electron 构建配置
-electron-builder.json       多平台打包配置
-scripts/build.mjs           打包入口脚本
-scripts/prepare-build-assets.mjs 图标同步脚本
+electron/main/index.ts              Electron 主进程、SQLite 与 IPC
+electron/preload/index.ts           安全预加载 API
+src/App.vue                         平台主界面
+src/composables/useLowcode.ts       设计器状态与业务逻辑
+src/components/WidgetRenderer.vue   低代码组件渲染器
+src/components/AppIcon.vue          本地 SVG 图标组件
+src/types/lowcode.ts                领域类型
+src/style.css                       完整视觉样式
 ```
 
-## 版权
+## 验证结果
 
-Copyright (c) 2026 easygo
+- `npm run typecheck` ✅
+- `npm run build:vite` ✅
+- Electron 隐藏烟雾测试 ✅，已实际创建并初始化 `formix-local.sqlite`
+
+## 原型说明
+
+这是一个可以真实保存页面设计的桌面原型。数据模型编辑器、流程执行器与最终应用运行时目前展示了完整产品形态和交互入口，后续可以继续接入动态建表、表单 CRUD、流程引擎和应用导出功能。
